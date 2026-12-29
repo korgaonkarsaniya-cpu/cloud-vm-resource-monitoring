@@ -1,0 +1,785 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Cloud VM Monitor - Service Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+            <span class="sidebar-title">Service</span>
+            <span class="collapse-icon">‹</span>
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <a href="/" class="nav-link active">Dashboard</a>
+            <a href="#instances" class="nav-link">Instances</a>
+            <a href="#monitoring" class="nav-link">Monitoring</a>
+            <a href="#alarms" class="nav-link">Alarms</a>
+
+            <div class="nav-group">
+                <div class="nav-group-title">▾ Instances</div>
+                <a href="#instances" class="nav-link sub">EC2 Instances</a>
+                <a href="#monitoring" class="nav-link sub">Resource Monitoring</a>
+            </div>
+
+            <div class="nav-group-title">▸ Images</div>
+            <div class="nav-group-title">▸ Elastic block store</div>
+            <div class="nav-group-title">▸ Network &amp; security</div>
+            <div class="nav-group-title">▸ Load balancing</div>
+
+        </nav>
+
+        <div class="sidebar-footer">
+
+            <div class="connection">
+                <span class="connection-dot"></span>
+                AWS Connection
+                <strong>Connected</strong>
+            </div>
+
+            <div class="density-link">Cloud VM Monitor</div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOP BAR -->
+        <header class="topbar">
+
+            <div class="breadcrumb">
+                <span class="bc-link">Service</span>
+                <span class="bc-sep">›</span>
+                <span class="bc-current">Dashboard</span>
+            </div>
+
+            <div class="topbar-row">
+
+                <div>
+                    <h1>
+                        Service Dashboard
+                        <span class="info-tag">Info</span>
+                    </h1>
+                </div>
+
+                <div class="topbar-actions">
+
+                    <a href="/" class="launch-btn">
+                        Refresh Dashboard
+                    </a>
+
+                    {% if test_mode %}
+
+                    <a href="/" class="launch-btn">
+                        Exit Alert Test
+                    </a>
+
+                    {% else %}
+
+                    <a href="/?test_alerts=1" class="launch-btn">
+                        Test CPU Alerts
+                    </a>
+
+                    {% endif %}
+
+                    <div class="icon-circle">ⓘ</div>
+
+                </div>
+
+            </div>
+
+        </header>
+
+
+        <!-- ERROR MESSAGE -->
+        {% if error %}
+
+        <div class="error">
+            AWS Error: {{ error }}
+        </div>
+
+        {% endif %}
+
+
+        <!-- SERVICE OVERVIEW -->
+        <section class="top-cards">
+
+            <div class="card overview-card">
+
+                <div class="card-header">
+                    <div>
+                        <h2>Service overview</h2>
+                        <p class="sub">
+                            Viewing data from AWS US East region
+                        </p>
+                    </div>
+                </div>
+
+                <div class="overview-stats">
+
+                    <div class="ov-item">
+                        <span>Total instances</span>
+                        <h3 class="blue-num">{{ total_instances }}</h3>
+                    </div>
+
+                    <div class="ov-item">
+                        <span>Running instances</span>
+                        <h3 class="green-num">{{ running_instances }}</h3>
+                    </div>
+
+                    <div class="ov-item">
+                        <span>Stopped instances</span>
+                        <h3 class="red-num">{{ stopped_instances }}</h3>
+                    </div>
+
+                    <div class="ov-item">
+                        <span>Volumes</span>
+                        <h3 class="blue-num">N/A</h3>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- MONITORING STATUS -->
+            <div class="card health-card">
+
+                <div class="card-header">
+                    <h2>Monitoring status</h2>
+                </div>
+
+                <div class="health-body">
+
+                    <span class="health-label">AWS Region</span>
+                    <strong>US East (N. Virginia)</strong>
+
+                    <span class="health-label" style="margin-top:16px;">
+                        Connection
+                    </span>
+
+                    <div class="health-status">
+                        <span class="check">✓</span>
+                        AWS connection configured
+                    </div>
+
+                    <span class="health-label" style="margin-top:16px;">
+                        Monitoring
+                    </span>
+
+                    <strong>EC2 + CloudWatch</strong>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- CLOUDWATCH CHARTS -->
+        <section class="charts-grid">
+
+            <div class="card chart-card">
+
+                <h2>CPU Utilization</h2>
+
+                <p class="sub">
+                    Average CPU usage over the last 6 hours
+                </p>
+
+                <div class="chart-container">
+
+                    <canvas id="cpuChart"></canvas>
+
+                    <div id="cpuNoData" class="chart-no-data" hidden>
+                        No CPU metrics available.
+                        Start a running EC2 instance to collect new metrics.
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="card chart-card">
+
+                <h2>Network Traffic</h2>
+
+                <p class="sub">
+                    Incoming and outgoing network traffic
+                </p>
+
+                <div class="chart-container">
+
+                    <canvas id="networkChart"></canvas>
+
+                    <div id="networkNoData" class="chart-no-data" hidden>
+                        No network metrics available.
+                        Start a running EC2 instance to collect new metrics.
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- EC2 INSTANCES -->
+        <section class="card panel" id="instances">
+
+            <div class="section-heading">
+
+                <div>
+                    <h2>EC2 Instances</h2>
+                    <p>Instance details retrieved directly from AWS.</p>
+                </div>
+
+                <span class="live-tag">● AWS DATA</span>
+
+            </div>
+
+            {% if instances %}
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>INSTANCE NAME</th>
+                            <th>INSTANCE ID</th>
+                            <th>TYPE</th>
+                            <th>STATUS</th>
+                            <th>PRIVATE IP</th>
+                            <th>CPU USAGE</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for instance in instances %}
+
+                        {% set cpu_value = instance.metrics.get('cpu_utilization') %}
+
+                        {% if cpu_value is none %}
+                            {% set cpu_value = instance.metrics.get('cpu') %}
+                        {% endif %}
+
+                        <tr>
+
+                            <td class="instance-name">
+                                {{ instance.name }}
+                            </td>
+
+                            <td class="instance-id">
+                                {{ instance.instance_id }}
+                            </td>
+
+                            <td>
+                                {{ instance.instance_type }}
+                            </td>
+
+                            <td>
+                                <span class="status {{ instance.state }}">
+                                    {{ instance.state }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ instance.private_ip or 'N/A' }}
+                            </td>
+
+                            <td>
+                                {% if cpu_value is not none %}
+                                    {{ cpu_value }}%
+                                {% else %}
+                                    <span class="unavailable">N/A</span>
+                                {% endif %}
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <p class="empty">No EC2 instances found.</p>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- CPU ALERTS -->
+        <section class="alerts-section" id="alarms">
+
+            <h2>CPU Monitoring Alerts</h2>
+
+            <p>
+                Alert threshold: {{ cpu_alert_threshold }}%
+            </p>
+
+            {% if test_mode %}
+
+            <div class="metric-notice">
+                SIMULATION MODE: The test alerts below use simulated CPU
+                values. They are not actual AWS measurements.
+            </div>
+
+            {% endif %}
+
+            {% if alerts %}
+
+                {% for alert in alerts %}
+
+                <div class="alert-item">
+
+                    <strong>
+                        ⚠️ {{ alert.message }}
+                    </strong>
+
+                    <p>
+                        Instance: {{ alert.instance_name }}
+                    </p>
+
+                    <p>
+                        ID: {{ alert.instance_id }}
+                    </p>
+
+                    <p>
+                        CPU Utilization: {{ alert.cpu }}%
+                    </p>
+
+                </div>
+
+                {% endfor %}
+
+            {% else %}
+
+            <div class="no-alerts">
+
+                <strong>✓ No high CPU alerts</strong>
+
+                <p>
+                    No monitored instance currently exceeds
+                    {{ cpu_alert_threshold }}% CPU.
+                </p>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- RESOURCE MONITORING -->
+        <section class="monitoring-section" id="monitoring">
+
+            <div class="section-heading">
+
+                <div>
+                    <h2>Resource Monitoring</h2>
+                    <p>
+                        CPU and network information from CloudWatch.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="monitor-grid">
+
+                {% for instance in instances %}
+
+                {% set cpu_value = instance.metrics.get('cpu_utilization') %}
+
+                {% if cpu_value is none %}
+                    {% set cpu_value = instance.metrics.get('cpu') %}
+                {% endif %}
+
+                <div class="card monitor-card">
+
+                    <div class="monitor-title">
+
+                        <div>
+                            <h3>{{ instance.name }}</h3>
+                            <span>{{ instance.instance_id }}</span>
+                        </div>
+
+                        <span class="status {{ instance.state }}">
+                            {{ instance.state }}
+                        </span>
+
+                    </div>
+
+
+                    <div class="metric-row">
+
+                        <span>CPU Utilization</span>
+
+                        <strong>
+                            {% if cpu_value is not none %}
+                                {{ cpu_value }}%
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="metric-row">
+
+                        <span>Network In</span>
+
+                        <strong>
+                            {% if instance.metrics.network_in is not none %}
+                                {{ instance.metrics.network_in }} bytes
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="metric-row">
+
+                        <span>Network Out</span>
+
+                        <strong>
+                            {% if instance.metrics.network_out is not none %}
+                                {{ instance.metrics.network_out }} bytes
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </strong>
+
+                    </div>
+
+
+                    {% if instance.metrics.message %}
+
+                    <div class="metric-notice">
+                        {{ instance.metrics.message }}
+                    </div>
+
+                    {% endif %}
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer>
+            Cloud VM Resource Monitoring System
+            · AWS EC2 · AWS CloudWatch
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- CHART DATA -->
+<script id="chart-data" type="application/json">{{ chart_data | tojson }}</script>
+
+<script>
+
+    const chartData = JSON.parse(
+        document.getElementById("chart-data").textContent
+    );
+
+    const colors = [
+        "#4ea8de",
+        "#e06c9f",
+        "#5cc9a7",
+        "#9b7bea",
+        "#f4a261"
+    ];
+
+
+    // CPU CHART
+
+    const cpuTimes = [
+        ...new Set(
+            chartData.flatMap(instance =>
+                (instance.cpu || []).map(point => point.timestamp)
+            )
+        )
+    ].sort();
+
+    const cpuLabels = cpuTimes.map(timestamp =>
+        new Date(timestamp).toLocaleTimeString()
+    );
+
+    const cpuDatasets = chartData.map((instance, index) => {
+
+        const values = {};
+
+        (instance.cpu || []).forEach(point => {
+            values[point.timestamp] = point.value;
+        });
+
+        return {
+
+            label: instance.name,
+
+            data: cpuTimes.map(timestamp =>
+                values[timestamp] ?? null
+            ),
+
+            borderColor: colors[index % colors.length],
+            backgroundColor: colors[index % colors.length],
+
+            borderWidth: 2,
+            pointRadius: 3,
+            tension: 0.3,
+            fill: false
+
+        };
+
+    }).filter(dataset =>
+        dataset.data.some(value => value !== null)
+    );
+
+
+    const cpuCanvas = document.getElementById("cpuChart");
+    const cpuNoData = document.getElementById("cpuNoData");
+
+    if (cpuDatasets.length > 0 && typeof Chart !== "undefined") {
+
+        new Chart(cpuCanvas, {
+
+            type: "line",
+
+            data: {
+                labels: cpuLabels,
+                datasets: cpuDatasets
+            },
+
+            options: {
+
+                responsive: true,
+                maintainAspectRatio: false,
+
+                interaction: {
+                    intersect: false,
+                    mode: "index"
+                },
+
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                },
+
+                scales: {
+
+                    x: {
+                        title: {
+                            display: true,
+                            text: "Time"
+                        }
+                    },
+
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+
+                        title: {
+                            display: true,
+                            text: "CPU Usage (%)"
+                        }
+                    }
+
+                }
+
+            }
+
+        });
+
+    } else {
+
+        cpuCanvas.hidden = true;
+        cpuNoData.hidden = false;
+
+    }
+
+
+    // NETWORK CHART
+
+    const networkTimes = [
+        ...new Set(
+            chartData.flatMap(instance => [
+
+                ...(instance.network_in || []).map(point => point.timestamp),
+
+                ...(instance.network_out || []).map(point => point.timestamp)
+
+            ])
+        )
+    ].sort();
+
+
+    const networkLabels = networkTimes.map(timestamp =>
+        new Date(timestamp).toLocaleTimeString()
+    );
+
+
+    function createNetworkData(metric) {
+
+        const totals = {};
+
+        chartData.forEach(instance => {
+
+            (instance[metric] || []).forEach(point => {
+
+                totals[point.timestamp] =
+                    (totals[point.timestamp] || 0) + point.value;
+
+            });
+
+        });
+
+        return networkTimes.map(timestamp => {
+
+            if (totals[timestamp] === undefined) {
+                return null;
+            }
+
+            return Number(
+                (totals[timestamp] / (1024 * 1024)).toFixed(3)
+            );
+
+        });
+
+    }
+
+
+    const networkDatasets = [
+
+        {
+            label: "Network In",
+            data: createNetworkData("network_in"),
+            borderColor: "#4ea8de",
+            backgroundColor: "#4ea8de",
+            borderWidth: 2,
+            pointRadius: 3,
+            tension: 0.3
+        },
+
+        {
+            label: "Network Out",
+            data: createNetworkData("network_out"),
+            borderColor: "#9b7bea",
+            backgroundColor: "#9b7bea",
+            borderWidth: 2,
+            pointRadius: 3,
+            tension: 0.3
+        }
+
+    ].filter(dataset =>
+        dataset.data.some(value => value !== null)
+    );
+
+
+    const networkCanvas = document.getElementById("networkChart");
+    const networkNoData = document.getElementById("networkNoData");
+
+    if (networkDatasets.length > 0 && typeof Chart !== "undefined") {
+
+        new Chart(networkCanvas, {
+
+            type: "line",
+
+            data: {
+                labels: networkLabels,
+                datasets: networkDatasets
+            },
+
+            options: {
+
+                responsive: true,
+                maintainAspectRatio: false,
+
+                interaction: {
+                    intersect: false,
+                    mode: "index"
+                },
+
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                },
+
+                scales: {
+
+                    x: {
+                        title: {
+                            display: true,
+                            text: "Time"
+                        }
+                    },
+
+                    y: {
+                        beginAtZero: true,
+
+                        title: {
+                            display: true,
+                            text: "Traffic (MB)"
+                        }
+                    }
+
+                }
+
+            }
+
+        });
+
+    } else {
+
+        networkCanvas.hidden = true;
+        networkNoData.hidden = false;
+
+    }
+
+</script>
+
+</body>
+</html>
