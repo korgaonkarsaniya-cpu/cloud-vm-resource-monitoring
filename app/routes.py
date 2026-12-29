@@ -1,4 +1,6 @@
 
+from datetime import datetime
+
 from flask import Blueprint, render_template, request
 
 from app.aws_service import get_all_instances_with_metrics
@@ -27,11 +29,9 @@ def find_high_cpu_alerts(instances):
     alerts = []
 
     for instance in instances:
-
         cpu = get_cpu_value(instance)
 
         if cpu is not None and cpu > CPU_ALERT_THRESHOLD:
-
             alerts.append({
                 "instance_name": instance.get("name", "Unknown"),
                 "instance_id": instance.get("instance_id", "Unknown"),
@@ -55,7 +55,6 @@ def create_test_instances():
     test_instances = []
 
     for index, (name, cpu) in enumerate(test_values, start=1):
-
         test_instances.append({
             "name": name,
             "instance_id": f"test-instance-{index}",
@@ -77,7 +76,6 @@ def dashboard():
     test_mode = request.args.get("test_alerts") == "1"
 
     try:
-
         # Fetch actual AWS EC2 and CloudWatch information.
         instances = get_all_instances_with_metrics()
 
@@ -86,15 +84,11 @@ def dashboard():
 
         # Add simulated alerts only in test mode.
         if test_mode:
-
             test_instances = create_test_instances()
-
             test_alerts = find_high_cpu_alerts(test_instances)
-
             alerts.extend(test_alerts)
 
     except Exception as e:
-
         error = str(e)
 
     # Instance statistics.
@@ -114,7 +108,6 @@ def dashboard():
     chart_data = []
 
     for instance in instances:
-
         history = instance.get("history") or {}
 
         chart_data.append({
@@ -126,6 +119,11 @@ def dashboard():
             "network_out": history.get("network_out") or []
         })
 
+    # Record when this dashboard response was generated.
+    last_updated = datetime.now().astimezone().strftime(
+        "%d %b %Y, %I:%M:%S %p"
+    )
+
     return render_template(
         "dashboard.html",
         instances=instances,
@@ -136,5 +134,6 @@ def dashboard():
         alerts=alerts,
         cpu_alert_threshold=CPU_ALERT_THRESHOLD,
         error=error,
-        test_mode=test_mode
+        test_mode=test_mode,
+        last_updated=last_updated
     )

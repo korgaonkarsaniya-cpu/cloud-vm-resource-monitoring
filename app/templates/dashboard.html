@@ -85,9 +85,24 @@
                     </h1>
                 </div>
 
+                <!-- REFRESH INFORMATION -->
+                <div class="refresh-info">
+
+                    <span>Last updated</span>
+
+                    <strong>{{ last_updated }}</strong>
+
+                    <span id="refresh-countdown">
+                        Next refresh in 30 seconds
+                    </span>
+
+                </div>
+
                 <div class="topbar-actions">
 
-                    <a href="/" class="launch-btn">
+                    <!-- MANUAL REFRESH -->
+                    <a href="{{ url_for('main.dashboard', test_alerts=1) if test_mode else url_for('main.dashboard') }}"
+                       class="launch-btn">
                         Refresh Dashboard
                     </a>
 
@@ -518,6 +533,8 @@
 <!-- CHART DATA -->
 <script id="chart-data" type="application/json">{{ chart_data | tojson }}</script>
 
+
+<!-- CHARTS -->
 <script>
 
     const chartData = JSON.parse(
@@ -778,6 +795,42 @@
         networkNoData.hidden = false;
 
     }
+
+</script>
+
+
+<!-- AUTOMATIC DASHBOARD REFRESH -->
+<script>
+
+    const refreshInterval = 30;
+    let remainingSeconds = refreshInterval;
+
+    const countdown = document.getElementById("refresh-countdown");
+
+    function updateCountdown() {
+
+        remainingSeconds--;
+
+        if (remainingSeconds <= 0) {
+
+            if (countdown) {
+                countdown.textContent = "Refreshing dashboard...";
+            }
+
+            window.location.reload();
+            return;
+        }
+
+        if (countdown) {
+
+            countdown.textContent =
+                "Next refresh in " + remainingSeconds + " seconds";
+
+        }
+
+    }
+
+    setInterval(updateCountdown, 1000);
 
 </script>
 

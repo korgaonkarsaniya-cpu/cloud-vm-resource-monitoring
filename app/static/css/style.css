@@ -828,3 +828,24 @@ footer {
     }
 
 }
+
+/* DASHBOARD AUTO REFRESH */
+
+.refresh-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    color: #718096;
+    margin-right: 15px;
+}
+
+.refresh-info strong {
+    color: #26354d;
+    font-size: 13px;
+}
+
+#refresh-countdown {
+    color: #2878c7;
+    font-size: 11px;
+}
